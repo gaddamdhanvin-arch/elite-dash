@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Elite Dash</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial;
+        }
+
+        canvas {
+            display: block;
+            background: black;
+        }
+
+        #menu {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                #111,
+                #111 20px,
+                #300 20px,
+                #300 40px
+            ),
+            repeating-linear-gradient(
+                90deg,
+                #111,
+                #111 20px,
+                #300 20px,
+                #300 40px
+            );
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="menu">
+    <h1>Elite Dash</h1>
+    <button onclick="startGame()">Play</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let gameRunning = false;
+let gravity = 0.6;
+
+let player = {
+    x: 100,
+    y: 300,
+    size: 30,
+    dy: 0,
+    onGround: false
+};
+
+let spikes = [
+    {x: 400, y: 330, size: 30},
+    {x: 600, y: 330, size: 30}
+];
+
+let pads = [
+    {x: 500, y: 350, width: 40, height: 10}
+];
+
+let portal = {x: 800, y: 300, width: 40, height: 60};
+
+let currentLevel = 1;
+
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    gameRunning = true;
+    loop();
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && player.onGround) {
+        player.dy = -12;
+        player.onGround = false;
+    }
+});
+
+function resetPlayer() {
+    player.x = 100;
+    player.y = 300;
+    player.dy = 0;
+}
+
+function nextLevel() {
+    currentLevel++;
+
+    // Simple level change
+    spikes = [
+        {x: 300, y: 330, size: 30},
+        {x: 500, y: 330, size: 30},
+        {x: 700, y: 330, size: 30}
+    ];
+
+    pads = [
+        {x: 450, y: 350, width: 40, height: 10}
+    ];
+
+    portal.x = 900;
+
+    resetPlayer();
+}
+
+function loop() {
+    if (!gameRunning) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Ground
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 380, canvas.width, 20);
+
+    // Player physics
+    player.dy += gravity;
+    player.y += player.dy;
+
+    if (player.y + player.size >= 380) {
+        player.y = 380 - player.size;
+        player.dy = 0;
+        player.onGround = true;
+    }
+
+    // Draw player
+    ctx.fillStyle = "cyan";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    // Draw spikes
+    ctx.fillStyle = "red";
+    spikes.forEach(s => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y + s.size);
+        ctx.lineTo(s.x + s.size/2, s.y);
+        ctx.lineTo(s.x + s.size, s.y + s.size);
+        ctx.fill();
+
+        // Collision
+        if (player.x < s.x + s.size &&
+            player.x + player.size > s.x &&
+            player.y < s.y + s.size &&
+            player.y + player.size > s.y) {
+            resetPlayer();
+        }
+    });
+
+    // Jump pads
+    ctx.fillStyle = "yellow";
+    pads.forEach(p => {
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+
+        if (player.x < p.x + p.width &&
+            player.x + player.size > p.x &&
+            player.y + player.size > p.y &&
+            player.y + player.size < p.y + p.height + 10) {
+            player.dy = -15;
+        }
+    });
+
+    // Portal
+    ctx.fillStyle = "purple";
+    ctx.fillRect(portal.x, portal.y, portal.width, portal.height);
+
+    if (player.x < portal.x + portal.width &&
+        player.x + player.size > portal.x &&
+        player.y < portal.y + portal.height &&
+        player.y + player.size > portal.y) {
+        nextLevel();
+    }
+
+    requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
